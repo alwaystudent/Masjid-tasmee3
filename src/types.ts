@@ -429,4 +429,179 @@ export interface MutunPriorMemorizedConfig {
   memorizedChapterIds: string[];
 }
 
+export type RecitationErrorType =
+  | 'forgotten_verse'
+  | 'tashkeel'
+  | 'word_swap'
+  | 'tajweed'
+  | 'hesitation';
+
+export interface RecitationErrorMeta {
+  id: RecitationErrorType;
+  label: string;
+  shortLabel: string;
+  penalty: number;
+  severityLabel: 'مرتفع' | 'متوسط' | 'بسيط';
+  hint: string;
+}
+
+export const RECITATION_ERROR_TYPES: RecitationErrorMeta[] = [
+  {
+    id: 'forgotten_verse',
+    label: 'نسيان آية / بيت',
+    shortLabel: 'نسيان',
+    penalty: 10,
+    severityLabel: 'مرتفع',
+    hint: 'توقف تام أو الحاجة لتلقين الآية أو البيت التالي',
+  },
+  {
+    id: 'word_swap',
+    label: 'إبدال كلمة / لفظ',
+    shortLabel: 'إبدال',
+    penalty: 6,
+    severityLabel: 'متوسط',
+    hint: 'نطق كلمة مكان أخرى أو خلط في المتشابهات',
+  },
+  {
+    id: 'tashkeel',
+    label: 'خطأ في التشكيل',
+    shortLabel: 'تشكيل',
+    penalty: 4,
+    severityLabel: 'متوسط',
+    hint: 'فتح أو كسر أو ضم أو سكون في غير موضعه',
+  },
+  {
+    id: 'tajweed',
+    label: 'خطأ تجويد أو وقف',
+    shortLabel: 'تجويد',
+    penalty: 3,
+    severityLabel: 'بسيط',
+    hint: 'مد ناقص أو غنة أو وقف وابتداء غير مناسب',
+  },
+  {
+    id: 'hesitation',
+    label: 'تردد بسيط / تنبيه',
+    shortLabel: 'تردد',
+    penalty: 2,
+    severityLabel: 'بسيط',
+    hint: 'تلكؤ يسير ثم تذكّر ذاتي صحيح',
+  },
+];
+
+export const RECITATION_ERROR_MAP: Record<RecitationErrorType, RecitationErrorMeta> = {
+  forgotten_verse: RECITATION_ERROR_TYPES[0],
+  word_swap: RECITATION_ERROR_TYPES[1],
+  tashkeel: RECITATION_ERROR_TYPES[2],
+  tajweed: RECITATION_ERROR_TYPES[3],
+  hesitation: RECITATION_ERROR_TYPES[4],
+};
+
+export interface RecitationErrorItem {
+  id: string;
+  type: RecitationErrorType;
+  location: string;
+  snippet?: string;
+  createdAt: string;
+}
+
+export type RecitationListenerMode = 'self' | 'sheikh' | 'peer';
+
+export const LISTENER_MODE_LABELS: Record<RecitationListenerMode, string> = {
+  self: 'تسميع فردي',
+  sheikh: 'على شيخ الحلقة',
+  peer: 'مع رفيق الحفظ',
+};
+
+export interface DailyRecitationSession {
+  id: string;
+  mode: AppMode;
+  track: TrackKey;
+  title: string;
+  rangeLabel: string;
+  durationMinutes: number;
+  listenerMode: RecitationListenerMode;
+  dateISO: string;
+  dateLabel: string;
+  errors: RecitationErrorItem[];
+  qualityScore: number;
+  qualityGrade: 'متقن جداً' | 'جيد جداً' | 'يحتاج مراجعة' | 'يحتاج إعادة';
+  note?: string;
+}
+
+export function computeRecitationQuality(errors: RecitationErrorItem[]): {
+  score: number;
+  grade: DailyRecitationSession['qualityGrade'];
+  qualityRating: QualityRating;
+  recommendation: string;
+  dominantType: RecitationErrorType | null;
+  countsByType: Record<RecitationErrorType, number>;
+} {
+  const countsByType: Record<RecitationErrorType, number> = {
+    forgotten_verse: 0,
+    word_swap: 0,
+    tashkeel: 0,
+    tajweed: 0,
+    hesitation: 0,
+  };
+
+  let penaltySum = 0;
+  for (const err of errors) {
+    countsByType[err.type] += 1;
+    penaltySum += RECITATION_ERROR_MAP[err.type].penalty;
+  }
+
+  const score = Math.max(0, Math.min(100, 100 - penaltySum));
+
+  let grade: DailyRecitationSession['qualityGrade'] = 'متقن جداً';
+  let qualityRating: QualityRating = 'mastered';
+  if (score < 60) {
+    grade = 'يحتاج إعادة';
+    qualityRating = 'needs_review';
+  } else if (score < 80) {
+    grade = 'يحتاج مراجعة';
+    qualityRating = 'needs_review';
+  } else if (score < 92) {
+    grade = 'جيد جداً';
+    qualityRating = 'good';
+  }
+
+  let dominantType: RecitationErrorType | null = null;
+  let maxCount = 0;
+  for (const meta of RECITATION_ERROR_TYPES) {
+    if (countsByType[meta.id] > maxCount) {
+      maxCount = countsByType[meta.id];
+      dominantType = meta.id;
+    }
+  }
+
+  let recommendation =
+    'تلاوة متقنة وثابتة بحمد الله. يمكنك الانتقال إلى الورد التالي وتثبيت هذه الجلسة في المراجعة القريبة.';
+  if (dominantType === 'forgotten_verse') {
+    recommendation =
+      'تركّزت الملاحظات في نسيان المواضع — أعد ربط أواخر الآيات أو الأبيات وكرّر المقطع مخفياً ٥ مرات قبل الانتقال.';
+  } else if (dominantType === 'tashkeel') {
+    recommendation =
+      'كثر الخطأ في التشكيل — اقرأ الورد نظراً بتأنٍّ مع ضبط أواخر الكلمات، ثم أعد التسميع بسرعة هادئة.';
+  } else if (dominantType === 'word_swap') {
+    recommendation =
+      'ظهر إبدال لبعض الألفاظ — ميّز المواضع المتشابهة وسجّلها في دفتر المراجعة لتثبيت اللفظ الصحيح.';
+  } else if (dominantType === 'tajweed') {
+    recommendation =
+      'الحفظ مستقر ويحتاج عناية بالتجويد والوقف — راجع أحكام المد والغنة وأماكن الوقف والابتداء.';
+  } else if (dominantType === 'hesitation') {
+    recommendation =
+      'مستوى جيد مع تردّد يسير — سردتان متصلتان سترفعان الطلاقة وتزيلان التردّد بإذن الله.';
+  }
+
+  return {
+    score,
+    grade,
+    qualityRating,
+    recommendation,
+    dominantType,
+    countsByType,
+  };
+}
+
+
 

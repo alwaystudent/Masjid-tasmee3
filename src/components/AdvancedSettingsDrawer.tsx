@@ -170,7 +170,7 @@ export function AdvancedSettingsDrawer({
               className="w-full min-h-[48px] px-4 rounded-xl border border-[#E5DCC9] bg-[#FAF7F0] hover:bg-[#EFE8D8] flex items-center gap-3 text-sm font-semibold text-[#09382D] cursor-pointer text-right"
             >
               <Upload className="w-4 h-4 text-[#8F6B29] shrink-0" aria-hidden="true" />
-              <span>استيراد نص متن أو ملف JSON</span>
+              <span>استيراد متن من ملف PDF رسمي (أو نص / JSON)</span>
             </button>
 
             <button

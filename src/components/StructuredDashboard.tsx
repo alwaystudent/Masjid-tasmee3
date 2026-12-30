@@ -1,4 +1,11 @@
-import { BookOpen, Check, ScrollText, Settings, SlidersHorizontal } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ClipboardCheck,
+  ScrollText,
+  Settings,
+  SlidersHorizontal,
+} from 'lucide-react';
 import {
   AppMode,
   CustomMatnPayload,
@@ -34,6 +41,7 @@ interface StructuredDashboardProps {
   onChangeLevelOrPath: () => void;
   onOpenAdvancedSettings: () => void;
   onOpenFullTools: () => void;
+  onOpenRecitationLog: () => void;
   // Library props
   defaultLibraryTab?: 'quran' | 'mutun';
   surahList: SurahSummary[];
@@ -62,6 +70,7 @@ export function StructuredDashboard({
   onChangeLevelOrPath,
   onOpenAdvancedSettings,
   onOpenFullTools,
+  onOpenRecitationLog,
   defaultLibraryTab = 'quran',
   surahList,
   surahListLoading,
@@ -203,13 +212,24 @@ export function StructuredDashboard({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={onOpenFullTools}
-              className="self-start sm:self-auto text-xs sm:text-sm font-semibold text-[#0E4D3E] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
-            >
-              أدوات الاختبار وسجل الأخطاء
-            </button>
+            <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={onOpenRecitationLog}
+                className="min-h-[42px] px-4 rounded-xl bg-[#F3E5C3] border border-[#C9A455]/60 text-xs sm:text-sm font-bold text-[#5C4112] inline-flex items-center gap-2 hover:bg-[#ECD9AD] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <ClipboardCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>جلسات التسميع اليومية</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenFullTools}
+                className="text-xs sm:text-sm font-semibold text-[#0E4D3E] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+              >
+                أدوات الاختبار وسجل الأخطاء
+              </button>
+            </div>
           </div>
 
           {/* 3 Core Cards */}

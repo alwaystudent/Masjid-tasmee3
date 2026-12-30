@@ -20,6 +20,7 @@ import { QuranNearReviewCard } from './components/QuranNearReviewCard';
 import { QuranNewMemCard } from './components/QuranNewMemCard';
 import { QuranSelectorBar } from './components/QuranSelectorBar';
 import { RecentSessionsSection } from './components/RecentSessionsSection';
+import { RecitationLogPage } from './components/RecitationLogPage';
 import { SetupRequiredModal } from './components/SetupRequiredModal';
 import { StageExamModal } from './components/StageExamModal';
 import { StatsHeader } from './components/StatsHeader';
@@ -64,8 +65,10 @@ import {
   AppMode,
   BlurLevel,
   CirclePeriodId,
+  DailyRecitationSession,
   LearnerLevel,
   MatnDefinition,
+  computeRecitationQuality,
   MistakeLogEntry,
   MutunInteractiveState,
   MutunMasteryMode,
@@ -176,9 +179,65 @@ interface PersistedState {
   quranPortion?: QuranPortionConfig;
   mutunPortion?: MutunPortionConfig;
   mutunPriorMemorized?: MutunPriorMemorizedConfig;
+  dailyRecitationSessions?: DailyRecitationSession[];
   hasCompletedInitialSetup?: boolean;
   learnerLevel?: LearnerLevel;
 }
+
+const INITIAL_RECITATION_SESSIONS: DailyRecitationSession[] = [
+  {
+    id: 'rec-seed-1',
+    mode: 'quran',
+    track: 'new_mem',
+    title: 'سُورَةُ المُلْكِ',
+    rangeLabel: 'صفحة ٥٦٢ · آيات ١ – ١٢',
+    durationMinutes: 18,
+    listenerMode: 'sheikh',
+    dateISO: new Date().toISOString(),
+    dateLabel: 'اليوم · صباحاً',
+    errors: [
+      {
+        id: 'err-seed-1',
+        type: 'tashkeel',
+        location: 'آية ٥',
+        snippet: 'ضبط حركة آخر كلمة في الوصل',
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'err-seed-2',
+        type: 'hesitation',
+        location: 'آية ٩',
+        snippet: 'تردد بسيط قبل بداية الآية ثم تذكّر صحيح',
+        createdAt: new Date().toISOString(),
+      },
+    ],
+    qualityScore: 94,
+    qualityGrade: 'متقن جداً',
+    note: 'تلاوة هادئة ومستقرة مع حاجة لمراجعة الوصل في الآية ٥.',
+  },
+  {
+    id: 'rec-seed-2',
+    mode: 'mutun',
+    track: 'near_review',
+    title: 'تحفة الأطفال',
+    rangeLabel: 'باب أحكام النون الساكنة والتنوين',
+    durationMinutes: 12,
+    listenerMode: 'self',
+    dateISO: new Date(Date.now() - 86400000).toISOString(),
+    dateLabel: 'أمس',
+    errors: [
+      {
+        id: 'err-seed-3',
+        type: 'forgotten_verse',
+        location: 'بيت ١٤',
+        snippet: 'الحاجة للنظر إلى صدر البيت عند الإظهار',
+        createdAt: new Date(Date.now() - 86400000).toISOString(),
+      },
+    ],
+    qualityScore: 90,
+    qualityGrade: 'جيد جداً',
+  },
+];
 
 function loadInitialState(): PersistedState {
   try {
@@ -261,9 +320,9 @@ export default function App() {
     null
   );
   // Guided entry & structured dashboard states
-  const [entryView, setEntryView] = useState<'welcome' | 'onboarding' | 'dashboard'>(() =>
-    state.hasCompletedInitialSetup ? 'dashboard' : 'welcome'
-  );
+  const [entryView, setEntryView] = useState<
+    'welcome' | 'onboarding' | 'dashboard' | 'recitation'
+  >(() => (state.hasCompletedInitialSetup ? 'dashboard' : 'welcome'));
   const [defaultLibraryTab, setDefaultLibraryTab] = useState<'quran' | 'mutun'>('quran');
   const [showFullDashboard, setShowFullDashboard] = useState(false);
   const [quickSetupOpen, setQuickSetupOpen] = useState(false);
@@ -2156,6 +2215,57 @@ export default function App() {
     void loadFocusSurahPortion(surahNumber);
   };
 
+  const dailyRecitationSessions =
+    state.dailyRecitationSessions ?? INITIAL_RECITATION_SESSIONS;
+
+  const handleSaveRecitationSession = (session: DailyRecitationSession) => {
+    const report = computeRecitationQuality(session.errors);
+    const summaryRecord: SessionRecord = {
+      id: `s-${session.id}`,
+      mode: session.mode,
+      track: session.track,
+      title: `${session.title} · ${session.rangeLabel}`,
+      durationMinutes: session.durationMinutes,
+      quality: report.qualityRating,
+      dateLabel: session.dateLabel,
+      note: `تقييم التسميع: ${toArabicDigits(session.qualityScore)}٪ (${session.qualityGrade}) · ${toArabicDigits(
+        session.errors.length
+      )} أخطاء`,
+    };
+    setState((prev) => ({
+      ...prev,
+      dailyRecitationSessions: [
+        session,
+        ...(prev.dailyRecitationSessions ?? INITIAL_RECITATION_SESSIONS),
+      ],
+      sessions: [summaryRecord, ...prev.sessions],
+    }));
+  };
+
+  const handleDeleteRecitationSession = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      dailyRecitationSessions: (
+        prev.dailyRecitationSessions ?? INITIAL_RECITATION_SESSIONS
+      ).filter((s) => s.id !== id),
+    }));
+  };
+
+  if (!showFullDashboard && entryView === 'recitation') {
+    return (
+      <RecitationLogPage
+        defaultMode={state.mode}
+        defaultSurahNumber={activeSurahNumber ?? 67}
+        defaultMatnId={activeMatn.id}
+        surahList={surahList}
+        sessions={dailyRecitationSessions}
+        onSaveSession={handleSaveRecitationSession}
+        onDeleteSession={handleDeleteRecitationSession}
+        onBack={() => setEntryView('dashboard')}
+      />
+    );
+  }
+
   if (!showFullDashboard && entryView === 'welcome') {
     return (
       <WelcomeScreen
@@ -2200,6 +2310,7 @@ export default function App() {
           onChangeLevelOrPath={() => setEntryView('onboarding')}
           onOpenAdvancedSettings={() => setAdvancedOpen(true)}
           onOpenFullTools={() => setShowFullDashboard(true)}
+          onOpenRecitationLog={() => setEntryView('recitation')}
           defaultLibraryTab={defaultLibraryTab}
           surahList={surahList}
           surahListLoading={surahListLoading}
@@ -2546,7 +2657,7 @@ export default function App() {
                 </h2>
                 <p className="text-sm text-[#4A5751] mt-1 leading-relaxed">
                   {mutunSubTab === 'library'
-                    ? 'المتون المعتمدة في حلقات المسجد النبوي موزّعة على ٥ مستويات علمية، مع إمكانية استيراد أي متن نصاً أو بصيغة JSON.'
+                    ? 'المتون المعتمدة في حلقات المسجد النبوي موزّعة على ٥ مستويات علمية، مع إمكانية استيراد أي متن من ملفات PDF الرسمية أو نصاً أو بصيغة JSON.'
                     : mutunSubTab === 'stacking'
                     ? `${activeMatn.levelLabel} · تُدمج دفعة اليوم (٣ ${
                         activeMatnContent.format === 'poetry' ? 'أبيات' : 'فقرات'

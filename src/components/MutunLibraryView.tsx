@@ -332,7 +332,7 @@ export function MutunLibraryView({
                             <button
                               type="button"
                               onClick={() => onOpenImportModal(matn)}
-                              title="استيراد أو تحديث نص المتن"
+                              title="استيراد أو تحديث نص المتن (PDF رسمي)"
                               className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#E0D6C2] bg-[#FFFCF7] text-xs font-semibold text-[#4A5751] hover:text-[#09382D] hover:border-[#0E4D3E]/40 transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <Upload className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -346,7 +346,7 @@ export function MutunLibraryView({
                             className="w-full min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#F3E5C3] border border-[#C9A455] text-[#5C4112] text-xs font-semibold hover:bg-[#EBD8AC] transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <Upload className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>استيراد نص المتن (نص / JSON)</span>
+                            <span>استيراد من PDF رسمي</span>
                           </button>
                         )}
                       </div>
