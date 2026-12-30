@@ -1,0 +1,6 @@
+{
+  "name": "المُثبِّت",
+  "description": "منصة عربية لحفظ وتثبيت القرآن الكريم والمتون العلمية على منهجية حلقات المسجد النبوي الشريف.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
